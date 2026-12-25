@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -193,6 +194,11 @@ func (s *Source) enumerate(ctx context.Context, domain, searchURL string, keys *
 // keeps only the "*." of a wildcard.
 var markdownAsterisks = strings.NewReplacer("**", " ", "*.", "*.", "*", " ")
 
+// fileExtension matches a file extension that ends a file named after a host,
+// as in api.example.com.crt or shop.example.com.conf. The extractor would take
+// the extension for another label and drop the host, so a space is put before it.
+var fileExtension = regexp.MustCompile(`(?i)\.(conf|crt|cer|csr|der|key|pem|pfx|p12|json|ya?ml|txt|log|cfg|ini|bak|xml|html?)($|[^a-zA-Z0-9_.-]|\.($|[^a-zA-Z0-9]))`)
+
 // extractSubdomains returns the hosts found in content. The extractor accepts
 // asterisks and leading dots, so bold markers are removed first, or they would
 // join the hosts around them. The dots of a cookie domain do not belong to the
@@ -200,7 +206,13 @@ var markdownAsterisks = strings.NewReplacer("**", " ", "*.", "*.", "*", " ")
 // another label is not a host, and neither is the domain itself after an ellipsis.
 func extractSubdomains(extractor subscraping.SubdomainExtractor, domain, content string) []string {
 	var subdomains []string
-	for _, match := range extractor.Extract(markdownAsterisks.Replace(content)) {
+	if strings.Contains(content, "*") {
+		content = markdownAsterisks.Replace(content)
+	}
+	if fileExtension.MatchString(content) {
+		content = fileExtension.ReplaceAllString(content, " .$1$2")
+	}
+	for _, match := range extractor.Extract(content) {
 		end := strings.LastIndex(match, "*") + 1
 		prefix, host := match[:end], strings.TrimLeft(match[end:], ".")
 		if prefix != "" {

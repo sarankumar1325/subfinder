@@ -280,6 +280,10 @@ func TestGitlabExtractsWholeSubdomains(t *testing.T) {
 		"https://foo.example.com.evil.org/",
 		"https://cdn.example.community/",
 		"https://notexample.com/",
+		"ssl_certificate /etc/ssl/cert.example.com.crt;",
+		"include sites-enabled/shop.example.com.conf;",
+		"key file: VAULT.example.com.KEY.",
+		"https://json.example.com.json.evil.org/",
 	}, "\n")
 	transport := roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		body := raw
@@ -309,5 +313,6 @@ func TestGitlabExtractsWholeSubdomains(t *testing.T) {
 		"*.boldwild.example.com", "glued.example.com",
 		"one.example.com", "two.example.com", "italic.example.com",
 		"three.example.com", "four.example.com",
+		"cert.example.com", "shop.example.com", "vault.example.com",
 	}, got)
 }
